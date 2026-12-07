@@ -1,3 +1,3 @@
 package hub
 
-const benchTouch = "2026-12-07-gh18-vercel-docker-small-r3-071510"
+const benchTouch = "2026-12-07-gh18-render-docker-small-r1-074420"
