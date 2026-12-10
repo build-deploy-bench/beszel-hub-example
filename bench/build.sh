@@ -9,7 +9,7 @@ mark() {
     [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]) ;;
     *) now="$(node -e 'process.stdout.write(String(Date.now()))' 2>/dev/null || printf '%s000' "$(date +%s)")" ;;
   esac
-  printf '::bench::%s %s\n' "$1" "$now"
+  printf '::bench::%s %s%s\n' "$1" "$now" "${2:+ $2}"
 }
 
 # The commit SHA is embedded at build time, so /version reports what was built, not a runtime setting.
@@ -37,7 +37,22 @@ install() {
 
 # Build: the web UI (lingui + tsc + vite, as upstream's `build` script), then the hub binary, which embeds the UI.
 # The flags are upstream's (`make build-hub`); the -X flag sets the commit for /version.
+# The CPU and memory that the build can use (see "Builder resources" in the harness guide interpreting-results.md). It
+# reads only files and never fails the build; the harness leaves its time out of the totals.
+probe() {
+  mark probe_start
+  cpus="$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || true)"
+  cpu_max="$(cat /sys/fs/cgroup/cpu.max 2>/dev/null ||
+    echo "$(cat /sys/fs/cgroup/cpu/cpu.cfs_quota_us 2>/dev/null || true) $(cat /sys/fs/cgroup/cpu/cpu.cfs_period_us 2>/dev/null || true)")"
+  mem_max="$(cat /sys/fs/cgroup/memory.max 2>/dev/null || cat /sys/fs/cgroup/memory/memory.limit_in_bytes 2>/dev/null || true)"
+  mem_kb="$(awk '/^MemTotal:/ { print $2 }' /proc/meminfo 2>/dev/null || true)"
+  model="$(awk -F': ' '/^model name/ { print $2; exit }' /proc/cpuinfo 2>/dev/null | tr -d '"\\' || true)"
+  mark probe_done "$(printf '{"nproc":"%s","cpu_max":"%s","mem_total_kb":"%s","mem_max":"%s","cpu_model":"%s"}' \
+    "$cpus" "$cpu_max" "$mem_kb" "$mem_max" "$model")"
+}
+
 build() {
+  probe
   mark build_start
   (cd internal/site && npm run build)
   CGO_ENABLED=0 go build -ldflags "-w -s -X github.com/henrygd/beszel/internal/hub.benchCommit=$(commit_sha)" \
