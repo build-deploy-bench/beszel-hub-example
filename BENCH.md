@@ -10,7 +10,7 @@
 
 1. `internal/hub/bench.go` (new) plus one line each in `internal/hub/hub.go` and `internal/cmd/hub/hub.go`:
    - `GET /version` returns `{"commit":"<sha>","run":"<id>","deployment":"<id>"}`, registered in an `OnServe` hook. `commit` is set at build time with `-ldflags -X github.com/henrygd/beszel/internal/hub.benchCommit=<sha>`. `run` is the runtime env var `BENCH_RUN_ID` and `deployment` is `RAILWAY_DEPLOYMENT_ID` (else `unknown`), as in the other fixtures.
-   - `::bench::start` is printed first in `main`. `::bench::listening` is printed by an `OnServe` handler after `e.Next()` returns: PocketBase binds the listen socket in the last handler of that chain, so the socket is bound at that point.
+   - `::bench::start` is printed first in `main`. `::bench::listening` is printed by an `OnServe` handler after `e.Next()` returns: PocketBase binds the listen socket in the last handler of that chain, so the socket is bound at that point. The first `/version` request prints both runtime markers again with their original times: a workaround for Railway, which sometimes drops the first lines that a container prints. The parsers use the first copy of each marker.
    - Listen address: when `PORT` is set and `serve` has no `--http` flag, the hub adds `--http=0.0.0.0:$PORT`. Upstream's image passes `--http=0.0.0.0:8090` in `CMD`; the scratch image has no shell to expand `$PORT` there. Without `PORT`, upstream behavior is unchanged.
 2. `internal/hub/bench_touch.go`: the touch file for warm runs (an unused constant).
 3. Upstream GitHub Actions workflows removed (one is scheduled).
