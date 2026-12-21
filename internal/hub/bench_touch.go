@@ -1,3 +1,3 @@
 package hub
 
-const benchTouch = "2026-12-21-gh29-render-docker-small-r3-074009"
+const benchTouch = "2026-12-21-gh31-render-docker-small-r1-161551"
