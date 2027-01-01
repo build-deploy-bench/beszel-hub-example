@@ -1,3 +1,3 @@
 package hub
 
-const benchTouch = "2027-01-01-gh36-fly-docker-small-r3-064341"
+const benchTouch = "2027-01-01-gh36-railway-docker-small-r1-065718"
